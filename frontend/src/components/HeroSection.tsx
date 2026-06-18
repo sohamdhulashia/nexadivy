@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ShieldCheck, ArrowRight, Shield, Activity, FileText } from "lucide-react";
-import BlurText from "./BlurText";
+import DecryptedText from "./DecryptedText";
 import { CyberGlobe } from "./CyberGlobe";
 
 export const HeroSection = () => {
@@ -28,14 +28,17 @@ export const HeroSection = () => {
               <span>NEXT-GEN CYBERSECURITY HUB</span>
             </motion.div>
 
-            <BlurText
-              as="h1"
-              text="Enterprise-Grade Cybersecurity & Compliance"
-              delay={50}
-              animateBy="words"
-              direction="bottom"
-              className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black mb-4 sm:mb-6 leading-[1.1] tracking-tight text-gray-900 dark:text-white text-left"
-            />
+            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black mb-4 sm:mb-6 leading-[1.1] tracking-tight text-gray-900 dark:text-white text-left">
+              Enterprise-Grade <br />
+              <DecryptedText 
+                text="Cybersecurity & Compliance"
+                animateOn="view"
+                revealDirection="center"
+                speed={100}
+                maxIterations={20}
+                parentClassName="inline-block pb-2"
+              />
+            </h1>
 
             <motion.p
               initial={{ opacity: 0, y: 20 }}
@@ -54,9 +57,6 @@ export const HeroSection = () => {
             >
               <Link to="/services" className="flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-bold text-[14px] sm:text-[15px] hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors shadow-sm dark:shadow-md hover:scale-105 active:scale-95 duration-200">
                 Explore 53 Services <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link to="/admin" className="flex items-center justify-center px-6 sm:px-8 py-3.5 rounded-full bg-transparent text-gray-900 dark:text-white font-bold text-[14px] sm:text-[15px] border border-black/20 dark:border-white/20 hover:bg-black/5 dark:bg-white/5 transition-colors hover:scale-105 active:scale-95 duration-200">
-                Live Command Center
               </Link>
             </motion.div>
 

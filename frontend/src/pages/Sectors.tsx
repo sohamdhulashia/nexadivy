@@ -66,7 +66,7 @@ export const Sectors = () => {
                 delay={idx * 0.1}
               >
                 <Link to={`/sectors/${sector.id}`} className="block h-full outline-none">
-                  <div className="relative bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/5 rounded-3xl overflow-hidden group h-full min-h-[16rem] shadow-md dark:shadow-sm hover:shadow-xl dark:hover:shadow-sm transition-all duration-300">
+                  <div className="relative bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/5 rounded-3xl overflow-hidden group h-full min-h-[16rem] p-8 flex flex-col justify-between shadow-md dark:shadow-sm hover:shadow-xl dark:hover:shadow-sm hover:border-cyan-500/30 dark:hover:border-cyan-500/20 hover:shadow-[0_0_30px_rgba(6,182,212,0.15)] dark:hover:shadow-[0_0_30px_rgba(6,182,212,0.05)] hover:-translate-y-1 transition-all duration-300">
                     {user && (
                       <button 
                         onClick={(e) => handleDeleteSector(e, sector.id)}
@@ -77,32 +77,20 @@ export const Sectors = () => {
                       </button>
                     )}
                     
-                    {/* Default State */}
-                    <div className="absolute inset-0 p-8 flex flex-col justify-start">
-                      <div className="p-3 rounded-xl bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white w-14 h-14 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                    <div>
+                      <div className="p-3 rounded-xl bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white w-14 h-14 flex items-center justify-center mb-5 group-hover:scale-110 group-hover:border-cyan-500/30 group-hover:text-cyan-500 dark:group-hover:text-cyan-400 transition-all duration-300">
                         <Icon className="h-6 w-6" />
                       </div>
-                      <h3 className="text-xl font-bold text-gray-900 dark:text-white leading-snug">
+                      <h3 className="text-xl font-bold text-gray-900 dark:text-white leading-snug mb-3 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors duration-300">
                         {sector.name}
                       </h3>
-                    </div>
-
-                    {/* Hover State (Pop up from center) */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 to-slate-800/95 dark:from-[#0a1128]/95 dark:to-[#0f172a]/95 backdrop-blur-xl text-white p-8 flex flex-col transform opacity-0 scale-95 origin-center group-hover:opacity-100 group-hover:scale-100 transition-all duration-400 ease-out z-10 shadow-2xl border border-blue-500/20">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 rounded-xl bg-blue-500/20 border border-blue-500/30 text-blue-400">
-                          <Icon className="h-6 w-6" />
-                        </div>
-                        <h3 className="text-lg font-bold leading-snug text-white">
-                          {sector.name}
-                        </h3>
-                      </div>
-                      <p className="text-sm text-gray-300 leading-relaxed overflow-y-auto custom-scrollbar pr-2 flex-grow">
+                      <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                         {sector.desc}
                       </p>
-                      <div className="mt-4 flex items-center text-sm font-bold text-blue-400 cursor-pointer group/btn">
-                        {sector.services.length} Specialized Services <span className="ml-2 transform group-hover/btn:translate-x-1 transition-transform">&rarr;</span>
-                      </div>
+                    </div>
+
+                    <div className="mt-6 flex items-center text-sm font-bold text-gray-500 dark:text-gray-400 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors duration-300">
+                      {sector.services.length} Specialized Services <Icons.ArrowRight className="ml-2 h-4 w-4 transform group-hover:translate-x-1.5 transition-transform duration-300" />
                     </div>
                   </div>
                 </Link>

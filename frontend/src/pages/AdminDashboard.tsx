@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Users, Activity, MessageSquare, Database, Plus, Trash2, ShieldCheck, RefreshCw, ChevronRight, ArrowLeft } from 'lucide-react';
+import { Users, Activity, MessageSquare, Database, Plus, Trash2, ShieldCheck, RefreshCw, ChevronRight, ArrowLeft, Star, Pencil, X, Check } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import { useNavigate } from 'react-router-dom';
@@ -11,7 +11,7 @@ export const AdminDashboard = () => {
   const { refreshData } = useData();
   const navigate = useNavigate();
   
-  const [activeTab, setActiveTab] = useState<'analytics' | 'inquiries' | 'content' | 'about'>('analytics');
+  const [activeTab, setActiveTab] = useState<'analytics' | 'inquiries' | 'content' | 'about' | 'reviews'>('analytics');
   
   const [stats, setStats] = useState({ totalVisitors: 0, activeUsers: 0 });
   const [inquiries, setInquiries] = useState<any[]>([]);
@@ -21,6 +21,12 @@ export const AdminDashboard = () => {
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
   const [newTeamMember, setNewTeamMember] = useState({ name: '', role: '', bio: '', image_url: '' });
   const [isEditingCompany, setIsEditingCompany] = useState(false);
+
+  // Reviews Data
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [newReview, setNewReview] = useState({ text: '', author: '', role: '', rating: 5 });
+  const [editingReviewId, setEditingReviewId] = useState<number | null>(null);
+  const [editingReview, setEditingReview] = useState({ text: '', author: '', role: '', rating: 5 });
   
   // Data for Content Management
   const [sectors, setSectors] = useState<any[]>([]);
@@ -58,6 +64,9 @@ export const AdminDashboard = () => {
     }
     if (activeTab === 'about') {
       fetchAboutData();
+    }
+    if (activeTab === 'reviews') {
+      fetchReviews();
     }
   }, [activeTab]);
 
@@ -122,6 +131,56 @@ export const AdminDashboard = () => {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       fetchAboutData();
+      refreshData();
+    } catch (e) {}
+  };
+
+  // Reviews Handlers
+  const fetchReviews = async () => {
+    try {
+      const res = await fetch('http://localhost:3001/api/reviews');
+      const data = await res.json();
+      if (Array.isArray(data)) setReviews(data);
+    } catch (e) {}
+  };
+
+  const handleAddReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('http://localhost:3001/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify(newReview)
+      });
+      if (!res.ok) throw new Error('Network response was not ok');
+      setNewReview({ text: '', author: '', role: '', rating: 5 });
+      fetchReviews();
+      refreshData();
+    } catch (e) {
+      console.error("Failed to add review:", e);
+    }
+  };
+
+  const handleUpdateReview = async (id: number) => {
+    try {
+      await fetch(`http://localhost:3001/api/reviews/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify(editingReview)
+      });
+      setEditingReviewId(null);
+      fetchReviews();
+      refreshData();
+    } catch (e) {}
+  };
+
+  const handleDeleteReview = async (id: number) => {
+    try {
+      await fetch(`http://localhost:3001/api/reviews/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      fetchReviews();
       refreshData();
     } catch (e) {}
   };
@@ -651,6 +710,170 @@ export const AdminDashboard = () => {
     </div>
   );
 
+  const renderReviewsCMS = () => (
+    <div className="space-y-8">
+      {/* Add Review Form */}
+      <div className="bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-xl">
+        <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-6">
+          <Plus className="w-5 h-5 text-amber-500" /> Add New Review
+        </h3>
+        <form onSubmit={handleAddReview} className="space-y-4">
+          <textarea
+            required
+            placeholder="Review text..."
+            value={newReview.text}
+            onChange={e => setNewReview({...newReview, text: e.target.value})}
+            className="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 min-h-[100px] dark:text-white"
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <input
+              required
+              type="text"
+              placeholder="Author name"
+              value={newReview.author}
+              onChange={e => setNewReview({...newReview, author: e.target.value})}
+              className="bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 dark:text-white"
+            />
+            <input
+              required
+              type="text"
+              placeholder="Role (e.g. CTO, FinTech)"
+              value={newReview.role}
+              onChange={e => setNewReview({...newReview, role: e.target.value})}
+              className="bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 dark:text-white"
+            />
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-gray-500 font-bold uppercase tracking-wider shrink-0">Rating</label>
+              <div className="flex gap-1">
+                {[1,2,3,4,5].map(star => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setNewReview({...newReview, rating: star})}
+                    className="p-1 transition-colors"
+                  >
+                    <Star className={`w-5 h-5 ${star <= newReview.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-gray-600'}`} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <button type="submit" className="bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-6 rounded-xl flex items-center gap-2 transition-colors">
+            <Plus className="w-4 h-4" /> Add Review
+          </button>
+        </form>
+      </div>
+
+      {/* Reviews List */}
+      <div className="bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-2xl shadow-xl overflow-hidden">
+        <div className="p-6 border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 flex justify-between items-center">
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <Star className="w-5 h-5 text-amber-500" /> Manage Reviews ({reviews.length})
+          </h3>
+          <button onClick={fetchReviews} className="p-2 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors">
+            <RefreshCw className="w-4 h-4 text-gray-600 dark:text-gray-400" />
+          </button>
+        </div>
+        <div className="divide-y divide-gray-100 dark:divide-white/5">
+          {reviews.length === 0 ? (
+            <div className="p-8 text-center text-gray-500 text-sm">No reviews yet. Add your first review above.</div>
+          ) : (
+            reviews.map(review => (
+              <div key={review.id} className="p-6 hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+                {editingReviewId === review.id ? (
+                  <div className="space-y-4">
+                    <textarea
+                      value={editingReview.text}
+                      onChange={e => setEditingReview({...editingReview, text: e.target.value})}
+                      className="w-full bg-black/5 dark:bg-white/5 border border-amber-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 min-h-[80px] dark:text-white"
+                    />
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <input
+                        type="text"
+                        value={editingReview.author}
+                        onChange={e => setEditingReview({...editingReview, author: e.target.value})}
+                        className="bg-black/5 dark:bg-white/5 border border-amber-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 dark:text-white"
+                      />
+                      <input
+                        type="text"
+                        value={editingReview.role}
+                        onChange={e => setEditingReview({...editingReview, role: e.target.value})}
+                        className="bg-black/5 dark:bg-white/5 border border-amber-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 dark:text-white"
+                      />
+                      <div className="flex items-center gap-2">
+                        <label className="text-xs text-gray-500 font-bold uppercase tracking-wider shrink-0">Rating</label>
+                        <div className="flex gap-1">
+                          {[1,2,3,4,5].map(star => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setEditingReview({...editingReview, rating: star})}
+                              className="p-1 transition-colors"
+                            >
+                              <Star className={`w-5 h-5 ${star <= editingReview.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-gray-600'}`} />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleUpdateReview(review.id)}
+                        className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition-colors"
+                      >
+                        <Check className="w-4 h-4" /> Save
+                      </button>
+                      <button
+                        onClick={() => setEditingReviewId(null)}
+                        className="flex items-center gap-2 bg-gray-200 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/20 text-gray-700 dark:text-gray-300 font-bold py-2 px-4 rounded-lg text-sm transition-colors"
+                      >
+                        <X className="w-4 h-4" /> Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1 mb-2">
+                        {[...Array(review.rating)].map((_: unknown, i: number) => (
+                          <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                        ))}
+                      </div>
+                      <p className="text-sm text-gray-700 dark:text-gray-300 mb-3 leading-relaxed">"{review.text}"</p>
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-amber-600 dark:text-amber-400 font-bold text-xs border border-amber-200 dark:border-amber-800/50">
+                          {review.author?.charAt(0)}
+                        </div>
+                        <div>
+                          <span className="text-sm font-bold text-gray-900 dark:text-white">{review.author}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">{review.role}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => { setEditingReviewId(review.id); setEditingReview({ text: review.text, author: review.author, role: review.role, rating: review.rating }); }}
+                        className="p-2 text-gray-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-500/10 rounded-lg transition-colors"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteReview(review.id)}
+                        className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   if (loading) return <div className="min-h-screen bg-white dark:bg-[#0a0e14] pt-32"></div>;
   if (!user) return null;
 
@@ -703,6 +926,12 @@ export const AdminDashboard = () => {
                 >
                   <Users className="w-4 h-4 shrink-0" /> About Page CMS
                 </button>
+                <button 
+                  onClick={() => setActiveTab('reviews')}
+                  className={`flex-shrink-0 flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2.5 md:py-3 rounded-xl font-bold text-xs md:text-sm transition-colors whitespace-nowrap ${activeTab === 'reviews' ? 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5'}`}
+                >
+                  <Star className="w-4 h-4 shrink-0" /> Reviews CMS
+                </button>
               </nav>
             </div>
           </div>
@@ -719,6 +948,7 @@ export const AdminDashboard = () => {
               {activeTab === 'inquiries' && renderInquiries()}
               {activeTab === 'content' && renderContent()}
               {activeTab === 'about' && renderAboutCMS()}
+              {activeTab === 'reviews' && renderReviewsCMS()}
             </motion.div>
           </div>
 

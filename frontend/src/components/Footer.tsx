@@ -76,7 +76,7 @@ export const Footer = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-8 sm:gap-12 lg:gap-24">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-5 gap-8 sm:gap-12 lg:gap-20">
           <div className="col-span-2 sm:col-span-2 md:col-span-1">
             <div className="flex items-center cursor-pointer mb-6">
               <img src="/logo.png" alt="Nexavise Consulting" className="h-20 sm:h-28 md:h-32 w-auto object-contain scale-[1.5] sm:scale-[2] origin-left dark:invert-0 dark:hue-rotate-0 invert hue-rotate-180 transition-all duration-300" />
@@ -94,6 +94,17 @@ export const Footer = () => {
               <li><Link to="/services/category/compliance" className="hover:text-gray-900 dark:text-white transition-colors">Compliance Services</Link></li>
               <li><Link to="/services/category/soc" className="hover:text-gray-900 dark:text-white transition-colors">SOC as a Service</Link></li>
               <li><Link to="/services/category/infrastructure" className="hover:text-gray-900 dark:text-white transition-colors">Privacy Management</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-gray-900 dark:text-white font-bold text-[13px] tracking-wider uppercase mb-8">SECTORS</h4>
+            <ul className="space-y-5 text-[13px] text-gray-600 dark:text-gray-400">
+              <li><Link to="/sectors/financial-services" className="hover:text-gray-900 dark:text-white transition-colors">Financial Services</Link></li>
+              <li><Link to="/sectors/healthcare-medical" className="hover:text-gray-900 dark:text-white transition-colors">Healthcare & Medical</Link></li>
+              <li><Link to="/sectors/government-defense" className="hover:text-gray-900 dark:text-white transition-colors">Government & Defense</Link></li>
+              <li><Link to="/sectors/information-technology" className="hover:text-gray-900 dark:text-white transition-colors">Information Technology</Link></li>
+              <li><Link to="/sectors/manufacturing-industrial" className="hover:text-gray-900 dark:text-white transition-colors">Manufacturing</Link></li>
             </ul>
           </div>
 

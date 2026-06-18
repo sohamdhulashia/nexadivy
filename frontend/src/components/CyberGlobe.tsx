@@ -34,10 +34,10 @@ export const CyberGlobe = () => {
     const scene = new THREE.Scene();
     const w = mountRef.current.clientWidth;
     const h = mountRef.current.clientHeight;
-    
+
     const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
-    camera.position.set(0, 0, 320); 
-    
+    camera.position.set(0, 0, 320);
+
     // Shift the camera frustum so the globe renders on the right side of the screen
     // Negative X offset shifts the frustum left, which makes the scene appear shifted right.
     const isDesktop = window.innerWidth >= 1024;
@@ -50,7 +50,7 @@ export const CyberGlobe = () => {
     // Explicitly override Tailwind's canvas max-width: 100% just in case
     renderer.domElement.style.maxWidth = 'none';
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    
+
     // Clear any existing canvases left by React StrictMode double-mounting
     while (mountRef.current.firstChild) {
       mountRef.current.removeChild(mountRef.current.firstChild);
@@ -92,7 +92,7 @@ export const CyberGlobe = () => {
       context.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(canvas);
     };
-    
+
     const glowMaterial = new THREE.SpriteMaterial({
       map: createGlowTexture(),
       color: colors.particleColor,
@@ -113,7 +113,7 @@ export const CyberGlobe = () => {
     const particleTargetPositions: number[] = [];
     const particleStartPositions: number[] = [];
     const particleColors: number[] = [];
-    
+
     const landColor = new THREE.Color(colors.particleColor);
 
     // Draw SVG to canvas for land detection
@@ -121,7 +121,7 @@ export const CyberGlobe = () => {
     canvas.width = 1010;
     canvas.height = 666;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    
+
     if (ctx) {
       ctx.fillStyle = '#fff';
       worldMap.locations.forEach((loc: any) => {
@@ -140,18 +140,18 @@ export const CyberGlobe = () => {
           const safeY = Math.min(y, 665);
           const idx = (safeY * 1010 + x) * 4;
           const isLand = imgData[idx + 3] > 128;
-          
+
           if (isLand) {
             // Map 2D image coordinates to 3D sphere
             const phi = (y / 666) * Math.PI;
             const theta = (x / 1010) * Math.PI * 2 - Math.PI;
-            
+
             const v = new THREE.Vector3().setFromSphericalCoords(globeRadius, phi, theta);
             particleTargetPositions.push(v.x, v.y, v.z);
-            
+
             // Start positions: Scattered high above the globe, falling down like a data shower
             const startX = v.x + (Math.random() - 0.5) * 800;
-            const startY = v.y + 600 + Math.random() * 1000; 
+            const startY = v.y + 600 + Math.random() * 1000;
             const startZ = v.z + (Math.random() - 0.5) * 800;
             particleStartPositions.push(startX, startY, startZ);
 
@@ -164,9 +164,9 @@ export const CyberGlobe = () => {
     const posAttribute = new THREE.Float32BufferAttribute(particleStartPositions, 3);
     posAttribute.setUsage(THREE.DynamicDrawUsage);
     particlesGeometry.setAttribute('position', posAttribute);
-    
+
     particlesGeometry.setAttribute('color', new THREE.Float32BufferAttribute(particleColors, 3));
-    
+
     const createCircleTexture = () => {
       const canvas = document.createElement('canvas');
       canvas.width = 32;
@@ -184,17 +184,17 @@ export const CyberGlobe = () => {
     const particleTexture = createCircleTexture();
 
     const particlesMaterial = new THREE.PointsMaterial({
-      color: colors.particleColor, 
-      size: 2.5, 
-      map: particleTexture, 
+      color: colors.particleColor,
+      size: 2.5,
+      map: particleTexture,
       transparent: true,
-      opacity: 0.7, 
-      depthWrite: false, 
+      opacity: 0.7,
+      depthWrite: false,
     });
 
     const continentParticles = new THREE.Points(particlesGeometry, particlesMaterial);
     continentParticles.frustumCulled = false; // MUST BE FALSE! Otherwise Three.js culls it because initial bounding box is off-screen!
-    
+
     // Group to hold globe
     const globeGroup = new THREE.Group();
     globeGroup.add(baseSphere);
@@ -219,13 +219,13 @@ export const CyberGlobe = () => {
 
     const arcPointsArray: THREE.Vector3[] = [];
     const curves: THREE.QuadraticBezierCurve3[] = [];
-    
+
     connections.forEach(([startIdx, endIdx]) => {
       const start = hubVectors[startIdx];
       const end = hubVectors[endIdx];
       const distance = start.distanceTo(end);
       const mid = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(globeRadius + distance * 0.3);
-      
+
       const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
       curves.push(curve);
       arcPointsArray.push(...curve.getPoints(20));
@@ -243,16 +243,16 @@ export const CyberGlobe = () => {
     const staticArcs = new THREE.Line(arcsGeometry, arcsMaterial);
     staticArcs.computeLineDistances(); // Must be called on the Line, not the geometry!
     arcsGroup.add(staticArcs);
-    
+
     // MOVING DATA POINTS (Traffic packets)
     const movingPointsGeometry = new THREE.BufferGeometry();
     const movingPointsPositions = new Float32Array(curves.length * 3);
     movingPointsGeometry.setAttribute('position', new THREE.BufferAttribute(movingPointsPositions, 3));
-    
+
     const movingPointsMaterial = new THREE.PointsMaterial({
       color: colors.particleColor,
       size: 4.0,
-      map: particleTexture, 
+      map: particleTexture,
       transparent: true,
       opacity: 1.0,
       blending: THREE.AdditiveBlending,
@@ -260,7 +260,7 @@ export const CyberGlobe = () => {
     });
     const movingPoints = new THREE.Points(movingPointsGeometry, movingPointsMaterial);
     arcsGroup.add(movingPoints);
-    
+
     globeGroup.add(arcsGroup);
 
     // 5. WIREFRAME LAT/LON GRID
@@ -283,7 +283,7 @@ export const CyberGlobe = () => {
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.3; // Slower rotation for better readability
 
-    let targetRotationY = -Math.PI / 4; 
+    let targetRotationY = -Math.PI / 4;
     globeGroup.rotation.y = targetRotationY;
     globeGroup.rotation.x = 0.2;
 
@@ -306,14 +306,14 @@ export const CyberGlobe = () => {
       const h = mountRef.current.clientHeight;
       renderer.setSize(w, h);
       camera.aspect = w / h;
-      
+
       const isDesktop = window.innerWidth >= 1024;
       if (isDesktop) {
         camera.setViewOffset(w, h, w * 0.05, 0, w, h);
       } else {
         camera.clearViewOffset();
       }
-      
+
       camera.updateProjectionMatrix();
     };
     window.addEventListener('resize', handleResize);
@@ -325,7 +325,7 @@ export const CyberGlobe = () => {
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
-      
+
       const now = performance.now();
       const delta = Math.min((now - lastTime) / 1000, 0.1); // Safe delta clamped to max 100ms
       lastTime = now;
@@ -337,10 +337,10 @@ export const CyberGlobe = () => {
       if (introProgress < 1) {
         introProgress += delta * 0.7; // Assembly speed (~1.4s)
         if (introProgress > 1) introProgress = 1;
-        
+
         // Cubic Ease Out
         const ease = 1 - Math.pow(1 - introProgress, 3);
-        
+
         const currentPositions = particlesGeometry.attributes.position.array as Float32Array;
         for (let i = 0; i < currentPositions.length; i++) {
           const start = particleStartPositions[i];
@@ -348,7 +348,7 @@ export const CyberGlobe = () => {
           currentPositions[i] = start + (target - start) * ease;
         }
         particlesGeometry.attributes.position.needsUpdate = true;
-        
+
         // Hide secondary elements until formed
         arcsGroup.visible = false;
         wireframe.visible = false;
@@ -358,7 +358,7 @@ export const CyberGlobe = () => {
         wireframe.visible = true;
         glowGroup.visible = true;
       }
-      
+
       // Animate the dashed arcs
       (arcsMaterial as any).dashOffset -= 0.01;
 
@@ -385,7 +385,7 @@ export const CyberGlobe = () => {
           if (!domNode) return;
 
           const worldPos = hubVectors[i].clone().applyMatrix4(globeGroup.matrixWorld);
-          
+
           // Front-facing check
           const camDir = camera.position.clone().sub(globeGroup.position).normalize();
           const nodeNormal = worldPos.clone().sub(globeGroup.position).normalize();
@@ -395,24 +395,34 @@ export const CyberGlobe = () => {
             const screenPos = worldPos.clone().project(camera);
             const x = (screenPos.x * 0.5 + 0.5) * w;
             const y = -(screenPos.y * 0.5 - 0.5) * h;
-            
-            domNode.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
-            domNode.style.opacity = '1';
-            domNode.style.pointerEvents = 'auto';
+
+            domNode.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, 0)`;
+            if (domNode.style.opacity !== '1') {
+              domNode.style.opacity = '1';
+              domNode.style.pointerEvents = 'auto';
+            }
 
             // Prevent going off-screen on the right side
             const line = domNode.children[1] as HTMLElement;
             const popup = domNode.children[2] as HTMLElement;
-            if (x > w * 0.7) {
-              line.className = "absolute top-1/2 -translate-y-1/2 h-px bg-indigo-600 dark:bg-cyan-500 transition-all duration-300 w-16 pointer-events-none right-full";
-              popup.className = "absolute top-1/2 -translate-y-1/2 right-[calc(100%+4rem)] transition-opacity duration-300 pointer-events-none w-56";
-            } else {
-              line.className = "absolute top-1/2 -translate-y-1/2 h-px bg-indigo-600 dark:bg-cyan-500 transition-all duration-300 w-16 pointer-events-none left-full";
-              popup.className = "absolute top-1/2 -translate-y-1/2 left-[calc(100%+4rem)] transition-opacity duration-300 pointer-events-none w-56";
+            const isRight = x > w * 0.7;
+            const currentRightState = domNode.dataset.isRight === 'true';
+
+            if (isRight !== currentRightState) {
+              domNode.dataset.isRight = isRight.toString();
+              if (isRight) {
+                line.className = "absolute top-1/2 -translate-y-1/2 h-px bg-indigo-600 dark:bg-cyan-500 transition-all duration-300 w-16 pointer-events-none right-full";
+                popup.className = "absolute top-1/2 -translate-y-1/2 right-[calc(100%+4rem)] transition-opacity duration-300 pointer-events-none w-56";
+              } else {
+                line.className = "absolute top-1/2 -translate-y-1/2 h-px bg-indigo-600 dark:bg-cyan-500 transition-all duration-300 w-16 pointer-events-none left-full";
+                popup.className = "absolute top-1/2 -translate-y-1/2 left-[calc(100%+4rem)] transition-opacity duration-300 pointer-events-none w-56";
+              }
             }
           } else {
-            domNode.style.opacity = '0';
-            domNode.style.pointerEvents = 'none';
+            if (domNode.style.opacity !== '0') {
+              domNode.style.opacity = '0';
+              domNode.style.pointerEvents = 'none';
+            }
           }
         });
       }
@@ -428,13 +438,13 @@ export const CyberGlobe = () => {
       window.removeEventListener('resize', handleResize);
       observer.disconnect();
       controls.dispose();
-      
+
       if (mountRef.current && renderer.domElement) {
         if (mountRef.current.contains(renderer.domElement)) {
           mountRef.current.removeChild(renderer.domElement);
         }
       }
-      
+
       sphereGeometry.dispose();
       sphereMaterial.dispose();
       particlesGeometry.dispose();
@@ -455,27 +465,27 @@ export const CyberGlobe = () => {
 
   return (
     <div className="relative w-full h-full flex items-center justify-center">
-      <div 
-        ref={mountRef} 
+      <div
+        ref={mountRef}
         className="absolute inset-0 w-full h-full pointer-events-auto"
       />
-      
+
       {/* HTML Nodes Container */}
       <div ref={popupRef} className="absolute inset-0 w-full h-full pointer-events-none overflow-visible">
         {threats.map((node, i) => {
           const Icon = node.icon;
           return (
-            <div 
+            <div
               key={i}
               className="absolute left-0 top-0 group transition-opacity duration-300 pointer-events-none"
-              style={{ opacity: 0 }}
+              style={{ opacity: 0, willChange: 'transform, opacity' }}
             >
               {/* Circular Icon Node */}
               <div className="relative flex items-center justify-center h-8 w-8 rounded-full bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-900 hover:bg-indigo-500 dark:hover:bg-cyan-400 cursor-pointer pointer-events-auto border-2 border-transparent hover:border-white transition-colors z-10">
-                 <Icon className="h-4 w-4" />
-                 
-                 {/* Outer ping ring */}
-                 <div className="absolute inset-0 rounded-full border border-indigo-600 dark:border-cyan-500 animate-[ping_3s_ease-out_infinite] opacity-50" />
+                <Icon className="h-4 w-4" />
+
+                {/* Outer ping ring */}
+                <div className="absolute inset-0 rounded-full border border-indigo-600 dark:border-cyan-500 animate-[ping_3s_ease-out_infinite] opacity-50" />
               </div>
 
               {/* Connecting Line (Horizontal) */}
@@ -492,7 +502,7 @@ export const CyberGlobe = () => {
                   {/* Right Bracket Ends */}
                   <div className="absolute right-0 top-0 w-1.5 h-1.5 border-r border-t border-indigo-600 dark:border-cyan-500" />
                   <div className="absolute right-0 bottom-0 w-1.5 h-1.5 border-r border-b border-indigo-600 dark:border-cyan-500" />
-                  
+
                   <p className="text-xs text-indigo-700 dark:text-cyan-400 leading-relaxed font-mono">
                     {node.fact}
                   </p>

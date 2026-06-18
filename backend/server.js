@@ -92,11 +92,13 @@ const authenticateToken = (req, res, next) => {
   const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
+    console.error("Auth token missing");
     return res.status(401).json({ error: 'Access denied. No token provided.' });
   }
 
   jwt.verify(token, process.env.JWT_SECRET || 'secret', (err, user) => {
     if (err) {
+      console.error("JWT verify error:", err);
       return res.status(403).json({ error: 'Invalid or expired token.' });
     }
     req.user = user;
@@ -323,6 +325,53 @@ app.delete('/api/about/team/:id', authenticateToken, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete team member' });
+  }
+});
+
+// Reviews Endpoints
+app.get('/api/reviews', async (req, res) => {
+  try {
+    const result = await db.query('SELECT * FROM reviews ORDER BY created_at DESC');
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch reviews' });
+  }
+});
+
+app.post('/api/reviews', authenticateToken, async (req, res) => {
+  console.log("POST /api/reviews received body:", req.body);
+  const { text, author, role, rating } = req.body;
+  try {
+    const result = await db.query(
+      'INSERT INTO reviews (text, author, role, rating) VALUES ($1, $2, $3, $4) RETURNING *',
+      [text, author, role, rating || 5]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error("POST /api/reviews error:", error);
+    res.status(500).json({ error: 'Failed to create review' });
+  }
+});
+
+app.put('/api/reviews/:id', authenticateToken, async (req, res) => {
+  const { text, author, role, rating } = req.body;
+  try {
+    const result = await db.query(
+      'UPDATE reviews SET text = $1, author = $2, role = $3, rating = $4 WHERE id = $5 RETURNING *',
+      [text, author, role, rating, req.params.id]
+    );
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update review' });
+  }
+});
+
+app.delete('/api/reviews/:id', authenticateToken, async (req, res) => {
+  try {
+    await db.query('DELETE FROM reviews WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete review' });
   }
 });
 

@@ -1,6 +1,9 @@
 import { Shield, ArrowRight, Server, Lock } from "lucide-react";
+import { useDecryptText } from "../hooks/useDecryptText";
 
 export const GatewaySection = () => {
+  const { displayText, elementRef } = useDecryptText("Defensive Control", 30, 3);
+
   return (
     <section className="relative py-16 sm:py-24 border-y border-black/5 dark:border-white/5 overflow-hidden">
       <div className="cyber-grid absolute inset-0 opacity-10 pointer-events-none" />
@@ -11,8 +14,13 @@ export const GatewaySection = () => {
             <Server className="h-3 w-3" />
             <span>CYBERSECURITY HUB PLATFORM GATEWAY</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-display text-gray-900 dark:text-gray-200 mb-4 sm:mb-6 tracking-tight">
-            Unified Defensive Control
+          <h2
+            className="text-3xl sm:text-4xl md:text-5xl font-bold font-display text-gray-900 dark:text-gray-200 mb-4 sm:mb-6 tracking-tight"
+          >
+            Unified{" "}
+            <span ref={elementRef} style={{ fontVariantNumeric: "tabular-nums" }}>
+              {displayText || "\u00A0"}
+            </span>
           </h2>
           <p className="text-gray-600 dark:text-gray-400 text-base sm:text-lg max-w-2xl">
             Navigate between our dedicated security operations modules. Audit certifications, analyze telemetry logs, or sandbox privacy webhooks.

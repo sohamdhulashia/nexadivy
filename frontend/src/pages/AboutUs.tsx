@@ -1,6 +1,56 @@
+import { useState } from 'react';
 import { useData } from "../contexts/DataContext";
 import { Helmet } from "react-helmet-async";
 import { ScrollReveal } from "../components/ScrollReveal";
+
+const TeamMemberCard = ({ member }: { member: any }) => {
+  const [isFlipped, setIsFlipped] = useState(false);
+
+  return (
+    <div 
+      className="max-w-[340px] mx-auto w-full aspect-[3/4] sm:aspect-[4/5] [perspective:1000px] cursor-pointer group"
+      onClick={() => setIsFlipped(!isFlipped)}
+    >
+      <div className={`relative w-full h-full transition-transform duration-700 [transform-style:preserve-3d] ${isFlipped ? '[transform:rotateY(180deg)]' : ''}`}>
+        
+        {/* Front Face */}
+        <div className="absolute inset-0 w-full h-full [backface-visibility:hidden] bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-3xl overflow-hidden shadow-xl hover:border-cyan-500/50 transition-colors flex flex-col">
+          <div className="flex-1 relative overflow-hidden">
+            <img 
+              src={member.image_url || 'https://images.unsplash.com/photo-1511367461989-f85a21fda167?w=400&q=80'} 
+              alt={member.name}
+              className="w-full h-full object-cover object-center grayscale group-hover:grayscale-0 transition-all duration-500 scale-105 group-hover:scale-100"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e14] via-transparent to-transparent opacity-60 pointer-events-none" />
+          </div>
+          <div className="p-6 pb-8 bg-white dark:bg-[#0a0e14] relative z-10 shrink-0 text-left">
+            <h3 className="text-2xl font-black text-gray-900 dark:text-white uppercase tracking-wider mb-1 group-hover:text-cyan-500 transition-colors">
+              {member.name}
+            </h3>
+            <p className="text-sm font-bold text-cyan-600 dark:text-cyan-400 tracking-widest uppercase">
+              {member.role}
+            </p>
+          </div>
+        </div>
+
+        {/* Back Face */}
+        <div className="absolute inset-0 w-full h-full [backface-visibility:hidden] [transform:rotateY(180deg)] bg-gray-50 dark:bg-[#0d131b] border border-cyan-500/50 rounded-3xl overflow-hidden shadow-xl p-8 flex flex-col justify-center items-center text-center">
+          <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-wider mb-2 group-hover:text-cyan-500 transition-colors">
+            {member.name}
+          </h3>
+          <p className="text-sm font-bold text-cyan-600 dark:text-cyan-400 tracking-widest uppercase mb-6">
+            {member.role}
+          </p>
+          <div className="w-12 h-1 bg-cyan-500/30 mb-6 rounded-full shrink-0" />
+          <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-sm overflow-y-auto custom-scrollbar pr-2">
+            {member.bio}
+          </p>
+        </div>
+
+      </div>
+    </div>
+  );
+};
 
 export const AboutUs = () => {
   const { aboutInfo, teamMembers, loading } = useData();
@@ -47,27 +97,7 @@ export const AboutUs = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {teamMembers?.map((member, i) => (
               <ScrollReveal key={member.id} delay={i * 0.1}>
-                <div className="max-w-[340px] mx-auto w-full bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-3xl overflow-hidden shadow-xl group hover:border-cyan-500/50 transition-all duration-300">
-                  <div className="aspect-[4/5] transition-all duration-500 ease-in-out overflow-hidden relative">
-                    <img 
-                      src={member.image_url || 'https://images.unsplash.com/photo-1511367461989-f85a21fda167?w=400&q=80'} 
-                      alt={member.name}
-                      className="w-full h-full object-cover object-center grayscale group-hover:grayscale-0 transition-all duration-500 scale-105 group-hover:scale-100"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e14] via-transparent to-transparent opacity-60 pointer-events-none" />
-                  </div>
-                  <div className="p-8">
-                    <h3 className="text-2xl font-black text-gray-900 dark:text-white uppercase tracking-wider mb-1 group-hover:text-cyan-500 transition-colors">
-                      {member.name}
-                    </h3>
-                    <p className="text-sm font-bold text-cyan-600 dark:text-cyan-400 tracking-widest uppercase mb-4">
-                      {member.role}
-                    </p>
-                    <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-sm">
-                      {member.bio}
-                    </p>
-                  </div>
-                </div>
+                <TeamMemberCard member={member} />
               </ScrollReveal>
             ))}
           </div>

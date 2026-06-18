@@ -1,6 +1,10 @@
 import { ShieldCheck, Award, Zap, Users } from "lucide-react";
+import { useDecryptText } from "../hooks/useDecryptText";
 
 export const WhySection = () => {
+  const { displayText: resilienceText, elementRef: resilienceRef } = useDecryptText("Resilience", 30, 3);
+  const { displayText: simplifiedText, elementRef: simplifiedRef } = useDecryptText("Simplified", 30, 3);
+
   return (
     <section className="py-16 sm:py-24 border-b border-gray-200 dark:border-white/5 relative">
       <div className="container mx-auto px-4 sm:px-6 max-w-[1440px]">
@@ -14,8 +18,13 @@ export const WhySection = () => {
             
             <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold font-display text-gray-900 dark:text-white mb-6 sm:mb-8 leading-[1.1] tracking-tight">
               Enterprise <br />
-              Resilience <br />
-              <span className="text-gray-900 dark:text-gray-200">Simplified</span>
+              <span ref={resilienceRef} style={{ fontVariantNumeric: "tabular-nums" }}>
+                {resilienceText || "\u00A0"}
+              </span>{" "}
+              <br />
+              <span ref={simplifiedRef} className="text-gray-900 dark:text-gray-200" style={{ fontVariantNumeric: "tabular-nums" }}>
+                {simplifiedText || "\u00A0"}
+              </span>
             </h2>
             
             <p className="text-gray-600 dark:text-gray-400 text-lg mb-12 leading-relaxed">
