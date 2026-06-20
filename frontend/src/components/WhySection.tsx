@@ -16,18 +16,17 @@ export const WhySection = () => {
               WHY NEXAVISE CONSULTING
             </div>
             
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold font-display text-gray-900 dark:text-white mb-6 sm:mb-8 leading-[1.1] tracking-tight">
-              Enterprise <br />
-              <span ref={resilienceRef} style={{ fontVariantNumeric: "tabular-nums" }}>
+            <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold font-display text-gray-900 dark:text-white mb-6 sm:mb-8 leading-[1.2] tracking-tight text-justify">
+              Enterprise{" "}
+              <span ref={resilienceRef} className="inline-block min-w-[30%] text-center" style={{ fontVariantNumeric: "tabular-nums" }}>
                 {resilienceText || "\u00A0"}
               </span>{" "}
-              <br />
-              <span ref={simplifiedRef} className="text-gray-900 dark:text-gray-200" style={{ fontVariantNumeric: "tabular-nums" }}>
+              <span ref={simplifiedRef} className="text-gray-900 dark:text-gray-200 inline-block min-w-[30%] text-right" style={{ fontVariantNumeric: "tabular-nums" }}>
                 {simplifiedText || "\u00A0"}
               </span>
             </h2>
             
-            <p className="text-gray-600 dark:text-gray-400 text-lg mb-12 leading-relaxed">
+            <p className="text-gray-600 dark:text-gray-400 text-lg mb-12 leading-relaxed text-justify">
               We translate complex regulatory mandates and security vulnerabilities into clear operational checklists. Secure your databases, harden your networks, and maintain robust audit readiness with confidence.
             </p>
 

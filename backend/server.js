@@ -338,7 +338,7 @@ app.get('/api/reviews', async (req, res) => {
   }
 });
 
-app.post('/api/reviews', authenticateToken, async (req, res) => {
+app.post('/api/reviews', async (req, res) => {
   console.log("POST /api/reviews received body:", req.body);
   const { text, author, role, rating } = req.body;
   try {

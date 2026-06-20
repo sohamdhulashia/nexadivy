@@ -112,7 +112,7 @@ export const Footer = () => {
             <h4 className="text-gray-900 dark:text-white font-bold text-[13px] tracking-wider uppercase mb-8">COMPANY</h4>
             <ul className="space-y-5 text-[13px] text-gray-600 dark:text-gray-400">
               <li><Link to="/about" className="hover:text-gray-900 dark:text-white transition-colors">About Us</Link></li>
-              <li><Link to="/login" className="hover:text-gray-900 dark:text-white transition-colors font-bold">Admin Portal</Link></li>
+
             </ul>
           </div>
 

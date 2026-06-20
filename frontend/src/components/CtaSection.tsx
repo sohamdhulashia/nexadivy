@@ -13,6 +13,28 @@ export const CtaSection = () => {
             Talk to an Expert
           </button>
         </div>
+        {/* Certifications Section */}
+        <div className="mt-16 pt-12 border-t border-gray-200 dark:border-white/5 text-center">
+          <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-8">
+            Our Official Certifications
+          </h3>
+          <div className="flex flex-wrap justify-center items-center gap-6 sm:gap-12 opacity-80 hover:opacity-100 transition-opacity duration-300">
+            {/* MSME India Logo */}
+            <div className="flex items-center justify-center bg-white dark:bg-white/5 rounded-2xl border border-gray-100 dark:border-white/10 shadow-sm w-40 h-20 p-2 overflow-hidden grayscale hover:grayscale-0 transition-all">
+              <img src="https://placehold.co/300x150/ffffff/000000?text=MSME+India&font=Montserrat" alt="MSME India" className="max-h-full max-w-full object-contain dark:invert" />
+            </div>
+            
+            {/* DPIIT Startup India Logo */}
+            <div className="flex items-center justify-center bg-white dark:bg-white/5 rounded-2xl border border-gray-100 dark:border-white/10 shadow-sm w-40 h-20 p-2 overflow-hidden grayscale hover:grayscale-0 transition-all">
+              <img src="https://placehold.co/300x150/ffffff/000000?text=Startup+India%0A(DPIIT)&font=Montserrat" alt="Startup India DPIIT" className="max-h-full max-w-full object-contain dark:invert" />
+            </div>
+
+            {/* UP Invest Logo */}
+            <div className="flex items-center justify-center bg-white dark:bg-white/5 rounded-2xl border border-gray-100 dark:border-white/10 shadow-sm w-40 h-20 p-2 overflow-hidden grayscale hover:grayscale-0 transition-all">
+              <img src="https://placehold.co/300x150/ffffff/000000?text=Invest+UP&font=Montserrat" alt="Invest UP" className="max-h-full max-w-full object-contain dark:invert" />
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

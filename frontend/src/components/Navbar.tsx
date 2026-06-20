@@ -245,15 +245,7 @@ export const Navbar = () => {
               </div>
             )}
 
-            {!user && (
-              <Link
-                to="/login"
-                className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-gray-400 hover:text-cyan-500 transition-colors"
-                title="Admin Portal"
-              >
-                <Icons.Lock className="h-4.5 w-4.5" />
-              </Link>
-            )}
+
 
           </div>
 
@@ -386,11 +378,7 @@ export const Navbar = () => {
                     </button>
                   </div>
                 )}
-                {!user && (
-                  <Link to="/login" onClick={() => setIsOpen(false)} className="flex items-center justify-start gap-2 px-6 py-3 rounded-full bg-black/5 dark:bg-white/5 text-gray-600 dark:text-gray-400 font-bold text-[13px] tracking-wide w-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors">
-                    <Icons.Lock className="h-4 w-4" /> ADMIN LOGIN
-                  </Link>
-                )}
+
               </div>
 
             </div>
