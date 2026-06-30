@@ -20,6 +20,19 @@ const initDb = async () => {
   try {
     const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
     await db.query(schema);
+    
+    // Schema migrations for email and phone columns in reviews
+    try {
+      await db.query('ALTER TABLE reviews ADD COLUMN email VARCHAR(255);');
+    } catch (e) {}
+    try {
+      await db.query('ALTER TABLE reviews ADD COLUMN phone VARCHAR(20);');
+    } catch (e) {}
+    try {
+      await db.query("ALTER TABLE reviews ADD COLUMN status VARCHAR(50) DEFAULT 'pending';");
+      await db.query("UPDATE reviews SET status = 'approved' WHERE status = 'pending';");
+    } catch (e) {}
+
     console.log('Database schema initialized.');
   } catch (error) {
     console.error('Failed to initialize database (Make sure PostgreSQL is running):', error.message);
@@ -331,6 +344,15 @@ app.delete('/api/about/team/:id', authenticateToken, async (req, res) => {
 // Reviews Endpoints
 app.get('/api/reviews', async (req, res) => {
   try {
+    const result = await db.query("SELECT * FROM reviews WHERE status = 'approved' ORDER BY created_at DESC");
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch reviews' });
+  }
+});
+
+app.get('/api/reviews/admin', authenticateToken, async (req, res) => {
+  try {
     const result = await db.query('SELECT * FROM reviews ORDER BY created_at DESC');
     res.json(result.rows);
   } catch (error) {
@@ -340,11 +362,11 @@ app.get('/api/reviews', async (req, res) => {
 
 app.post('/api/reviews', async (req, res) => {
   console.log("POST /api/reviews received body:", req.body);
-  const { text, author, role, rating } = req.body;
+  const { text, author, role, rating, email, phone } = req.body;
   try {
     const result = await db.query(
-      'INSERT INTO reviews (text, author, role, rating) VALUES ($1, $2, $3, $4) RETURNING *',
-      [text, author, role, rating || 5]
+      "INSERT INTO reviews (text, author, role, rating, email, phone, status) VALUES ($1, $2, $3, $4, $5, $6, 'pending') RETURNING *",
+      [text, author, role, rating || 5, email || null, phone || null]
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {
@@ -354,14 +376,34 @@ app.post('/api/reviews', async (req, res) => {
 });
 
 app.put('/api/reviews/:id', authenticateToken, async (req, res) => {
-  const { text, author, role, rating } = req.body;
+  const fields = ['text', 'author', 'role', 'rating', 'email', 'phone', 'status'];
+  const updates = [];
+  const values = [];
+  let index = 1;
+
+  for (const field of fields) {
+    if (req.body[field] !== undefined) {
+      updates.push(`${field} = $${index}`);
+      values.push(req.body[field]);
+      index++;
+    }
+  }
+
+  if (updates.length === 0) {
+    return res.status(400).json({ error: 'No fields to update' });
+  }
+
+  values.push(req.params.id);
+  const query = `UPDATE reviews SET ${updates.join(', ')} WHERE id = $${index} RETURNING *`;
+
   try {
-    const result = await db.query(
-      'UPDATE reviews SET text = $1, author = $2, role = $3, rating = $4 WHERE id = $5 RETURNING *',
-      [text, author, role, rating, req.params.id]
-    );
+    const result = await db.query(query, values);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Review not found' });
+    }
     res.json(result.rows[0]);
   } catch (error) {
+    console.error("PUT /api/reviews/:id error:", error);
     res.status(500).json({ error: 'Failed to update review' });
   }
 });
@@ -419,21 +461,51 @@ app.post('/api/login', async (req, res) => {
   console.log(`[LOGIN ATTEMPT] Password received: "${password}"`);
   
   try {
+    // 1. Clean up old attempts
+    await db.query(`DELETE FROM login_attempts WHERE attempt_time < datetime('now', '-2 minutes')`);
+
+    // 2. Check for lockout
+    const lockoutCheck = await db.query(
+      `SELECT COUNT(*) as count, MAX(attempt_time) as last_failed_time 
+       FROM login_attempts 
+       WHERE email = $1 AND successful = 0 AND attempt_time > datetime('now', '-2 minutes')`,
+      [email]
+    );
+
+    if (lockoutCheck.rows && lockoutCheck.rows[0] && lockoutCheck.rows[0].count >= 5) {
+      const lastFailedTimeStr = lockoutCheck.rows[0].last_failed_time;
+      const lastFailed = new Date(lastFailedTimeStr + ' UTC');
+      const now = new Date();
+      const remainingSeconds = Math.ceil(((lastFailed.getTime() + 2 * 60 * 1000) - now.getTime()) / 1000);
+      
+      if (remainingSeconds > 0) {
+        console.log(`[LOGIN BLOCKED] Too many failed attempts for email: "${email}". Lockout remaining: ${remainingSeconds}s`);
+        return res.status(429).json({ 
+          error: `Too many failed attempts. Access blocked. Please try again in ${remainingSeconds} seconds.` 
+        });
+      }
+    }
+
     const result = await db.query('SELECT * FROM users WHERE email = $1', [email]);
     const user = result.rows[0];
 
     if (!user) {
       console.log(`[LOGIN FAILED] No user found for email: "${email}"`);
+      await db.query('INSERT INTO login_attempts (email, successful) VALUES ($1, 0)', [email]);
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) {
       console.log(`[LOGIN FAILED] Password mismatch for email: "${email}"`);
+      await db.query('INSERT INTO login_attempts (email, successful) VALUES ($1, 0)', [email]);
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     console.log(`[LOGIN SUCCESS] User authenticated: "${email}"`);
+    // Clear login attempts on success
+    await db.query('DELETE FROM login_attempts WHERE email = $1', [email]);
+
     const token = jwt.sign({ userId: user.id, email: user.email }, process.env.JWT_SECRET || 'secret', { expiresIn: '24h' });
     
     res.json({ success: true, token, user: { id: user.id, email: user.email } });
@@ -442,6 +514,7 @@ app.post('/api/login', async (req, res) => {
     res.status(500).json({ error: 'Server error during login. Make sure PostgreSQL is running.' });
   }
 });
+
 
 const PORT = process.env.PORT || 3001;
 server.listen(PORT, () => {

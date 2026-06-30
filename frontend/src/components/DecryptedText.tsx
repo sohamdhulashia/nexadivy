@@ -190,7 +190,8 @@ export default function DecryptedText({
       }
     };
 
-    intervalRef.current = setInterval(() => {
+    const tick = () => {
+      intervalRef.current = requestAnimationFrame(tick);
       setRevealedIndices((prevRevealed) => {
         if (sequential) {
           // Forward
@@ -202,7 +203,7 @@ export default function DecryptedText({
               setDisplayText(shuffleText(text, newRevealed));
               return newRevealed;
             } else {
-              clearInterval(intervalRef.current);
+              cancelAnimationFrame(intervalRef.current);
               setIsAnimating(false);
               setIsDecrypted(true);
               return prevRevealed;
@@ -216,13 +217,13 @@ export default function DecryptedText({
               newRevealed.delete(idxToRemove);
               setDisplayText(shuffleText(text, newRevealed));
               if (newRevealed.size === 0) {
-                clearInterval(intervalRef.current);
+                cancelAnimationFrame(intervalRef.current);
                 setIsAnimating(false);
                 setIsDecrypted(false);
               }
               return newRevealed;
             } else {
-              clearInterval(intervalRef.current);
+              cancelAnimationFrame(intervalRef.current);
               setIsAnimating(false);
               setIsDecrypted(false);
               return prevRevealed;
@@ -234,7 +235,7 @@ export default function DecryptedText({
             setDisplayText(shuffleText(text, prevRevealed));
             currentIteration++;
             if (currentIteration >= maxIterations) {
-              clearInterval(intervalRef.current);
+              cancelAnimationFrame(intervalRef.current);
               setIsAnimating(false);
               setDisplayText(text);
               setIsDecrypted(true);
@@ -253,7 +254,7 @@ export default function DecryptedText({
             setDisplayText(shuffleText(text, nextSet));
             currentIteration++;
             if (nextSet.size === 0 || currentIteration >= maxIterations) {
-              clearInterval(intervalRef.current);
+              cancelAnimationFrame(intervalRef.current);
               setIsAnimating(false);
               setIsDecrypted(false);
               // ensure final scrambled state
@@ -265,9 +266,11 @@ export default function DecryptedText({
         }
         return prevRevealed;
       });
-    }, speed);
+    };
 
-    return () => clearInterval(intervalRef.current);
+    intervalRef.current = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(intervalRef.current);
   }, [
     isAnimating,
     text,
@@ -313,7 +316,7 @@ export default function DecryptedText({
   }, [isAnimating, text]);
 
   const resetToPlainText = useCallback(() => {
-    clearInterval(intervalRef.current);
+    cancelAnimationFrame(intervalRef.current);
     setIsAnimating(false);
     setRevealedIndices(new Set());
     setDisplayText(text);

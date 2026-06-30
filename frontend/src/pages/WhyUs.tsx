@@ -3,8 +3,11 @@ import { useLocation } from "react-router-dom";
 import { ShieldCheck, Award, Zap, Users, Shield, Target, Lock, CheckCircle } from "lucide-react";
 import { ScrollReveal } from "../components/ScrollReveal";
 
+import { useDecryptText } from "../hooks/useDecryptText";
+
 export const WhyUs = () => {
   const location = useLocation();
+  const { displayText: nexaviseText, elementRef: nexaviseRef } = useDecryptText("Nexavise Consulting?", 30, 3);
 
   useEffect(() => {
     if (location.hash) {
@@ -31,7 +34,9 @@ export const WhyUs = () => {
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold font-display mb-4 sm:mb-6 text-gray-900 dark:text-white tracking-tight">
             Why Partner With <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-300 to-gray-500">Nexavise Consulting?</span>
+            <span ref={nexaviseRef} className="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-cyan-400 font-extrabold">
+              {nexaviseText || "\u00A0"}
+            </span>
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl leading-relaxed">
             We don't just find vulnerabilities—we engineer resilience. Our proven metrics and uncompromising service level agreements ensure your enterprise is always protected, compliant, and operational.
@@ -64,10 +69,10 @@ export const WhyUs = () => {
 
             <ScrollReveal delay={0.2}>
               <div className="p-8 rounded-3xl bg-white dark:bg-[#0a0e14] border border-gray-200 shadow-sm dark:shadow-none dark:border-white/5 text-left flex flex-col items-start justify-start transition-all hover:border-black/10 dark:border-white/10">
-                <div className="p-4 rounded-full bg-purple-50 dark:bg-[#b48eed]/10 mb-6">
-                  <Shield className="h-8 w-8 text-[#b48eed]" />
+                <div className="p-4 rounded-full bg-blue-500/10 dark:bg-blue-500/10 mb-6">
+                  <Shield className="h-8 w-8 text-blue-500" />
                 </div>
-                <span className="text-5xl font-black text-[#b48eed] mb-2">99.98%</span>
+                <span className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-cyan-400 mb-2">99.98%</span>
                 <span className="text-xs text-gray-500 font-bold uppercase tracking-widest">Attack Block Rate</span>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mt-4">Industry-leading threat mitigation through proactive hunting and zero-trust.</p>
               </div>

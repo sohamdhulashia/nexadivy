@@ -13,8 +13,9 @@ export function useDecryptText(finalText: string, speed = 30, revealDelay = 3) {
 
     let iteration = 0;
     const totalIterations = finalText.length * revealDelay;
+    let frameId: number;
 
-    const interval = setInterval(() => {
+    const animate = () => {
       const revealedCount = Math.floor(iteration / revealDelay);
 
       const result = finalText
@@ -30,13 +31,16 @@ export function useDecryptText(finalText: string, speed = 30, revealDelay = 3) {
       iteration++;
 
       if (iteration > totalIterations) {
-        clearInterval(interval);
         setDisplayText(finalText);
+      } else {
+        frameId = requestAnimationFrame(animate);
       }
-    }, speed);
+    };
 
-    return () => clearInterval(interval);
-  }, [finalText, speed, revealDelay, hasTriggered]);
+    frameId = requestAnimationFrame(animate);
+
+    return () => cancelAnimationFrame(frameId);
+  }, [finalText, revealDelay, hasTriggered]);
 
   useEffect(() => {
     const el = elementRef.current;

@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
 export const AdminDashboard = () => {
-  const { user, token, loading } = useAuth();
+  const { user, token, signOut, loading } = useAuth();
   const { refreshData } = useData();
   const navigate = useNavigate();
   
@@ -27,6 +27,13 @@ export const AdminDashboard = () => {
   const [newReview, setNewReview] = useState({ text: '', author: '', role: '', rating: 5 });
   const [editingReviewId, setEditingReviewId] = useState<number | null>(null);
   const [editingReview, setEditingReview] = useState({ text: '', author: '', role: '', rating: 5 });
+  
+  const [reviewFilterName, setReviewFilterName] = useState('');
+  const [reviewFilterRole, setReviewFilterRole] = useState('');
+  const [reviewFilterStar, setReviewFilterStar] = useState<number | ''>('');
+  const [reviewFilterStatus, setReviewFilterStatus] = useState('all');
+  const [reviewPage, setReviewPage] = useState(1);
+  const [isRefreshingReviews, setIsRefreshingReviews] = useState(false);
   
   // Data for Content Management
   const [sectors, setSectors] = useState<any[]>([]);
@@ -83,17 +90,23 @@ export const AdminDashboard = () => {
       const res = await fetch('http://localhost:3001/api/about');
       const data = await res.json();
       if (data.company) setAboutCompany(data.company);
-      if (data.team) setTeamMembers(data.team);
+      if (Array.isArray(data.team)) setTeamMembers(data.team);
     } catch (e) {}
   };
 
-  const handleUpdateCompany = async () => {
+  const handleUpdateCompany = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     try {
-      await fetch('http://localhost:3001/api/about/company', {
+      const res = await fetch('http://localhost:3001/api/about/company', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(aboutCompany)
       });
+      if (res.status === 401 || res.status === 403) {
+        signOut();
+        navigate('/login');
+        return;
+      }
       setIsEditingCompany(false);
       refreshData();
     } catch (e) {}
@@ -113,11 +126,16 @@ export const AdminDashboard = () => {
   const handleAddTeamMember = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await fetch('http://localhost:3001/api/about/team', {
+      const res = await fetch('http://localhost:3001/api/about/team', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(newTeamMember)
       });
+      if (res.status === 401 || res.status === 403) {
+        signOut();
+        navigate('/login');
+        return;
+      }
       setNewTeamMember({ name: '', role: '', bio: '', image_url: '' });
       fetchAboutData();
       refreshData();
@@ -126,10 +144,15 @@ export const AdminDashboard = () => {
 
   const handleDeleteTeamMember = async (id: number) => {
     try {
-      await fetch(`http://localhost:3001/api/about/team/${id}`, { 
+      const res = await fetch(`http://localhost:3001/api/about/team/${id}`, { 
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (res.status === 401 || res.status === 403) {
+        signOut();
+        navigate('/login');
+        return;
+      }
       fetchAboutData();
       refreshData();
     } catch (e) {}
@@ -137,12 +160,26 @@ export const AdminDashboard = () => {
 
   // Reviews Handlers
   const fetchReviews = async () => {
+    setIsRefreshingReviews(true);
     try {
-      const res = await fetch('http://localhost:3001/api/reviews');
+      const res = await fetch('http://localhost:3001/api/reviews/admin', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.status === 401 || res.status === 403) {
+        signOut();
+        navigate('/login');
+        return;
+      }
       const data = await res.json();
       if (Array.isArray(data)) setReviews(data);
-    } catch (e) {}
+    } catch (e) {
+    } finally {
+      setTimeout(() => {
+        setIsRefreshingReviews(false);
+      }, 500);
+    }
   };
+
 
   const handleAddReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,6 +196,18 @@ export const AdminDashboard = () => {
     } catch (e) {
       console.error("Failed to add review:", e);
     }
+  };
+
+  const handleUpdateReviewStatus = async (id: number, status: string) => {
+    try {
+      await fetch(`http://localhost:3001/api/reviews/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ status })
+      });
+      fetchReviews();
+      refreshData();
+    } catch (e) {}
   };
 
   const handleUpdateReview = async (id: number) => {
@@ -715,7 +764,7 @@ export const AdminDashboard = () => {
       {/* Add Review Form */}
       <div className="bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-xl">
         <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-6">
-          <Plus className="w-5 h-5 text-amber-500" /> Add New Review
+          <Plus className="w-5 h-5 text-cyan-500" /> Add New Review
         </h3>
         <form onSubmit={handleAddReview} className="space-y-4">
           <textarea
@@ -723,7 +772,7 @@ export const AdminDashboard = () => {
             placeholder="Review text..."
             value={newReview.text}
             onChange={e => setNewReview({...newReview, text: e.target.value})}
-            className="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 min-h-[100px] dark:text-white"
+            className="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500 min-h-[100px] dark:text-white"
           />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <input
@@ -732,7 +781,7 @@ export const AdminDashboard = () => {
               placeholder="Author name"
               value={newReview.author}
               onChange={e => setNewReview({...newReview, author: e.target.value})}
-              className="bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 dark:text-white"
+              className="bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500 dark:text-white"
             />
             <input
               required
@@ -740,7 +789,7 @@ export const AdminDashboard = () => {
               placeholder="Role (e.g. CTO, FinTech)"
               value={newReview.role}
               onChange={e => setNewReview({...newReview, role: e.target.value})}
-              className="bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 dark:text-white"
+              className="bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500 dark:text-white"
             />
             <div className="flex items-center gap-2">
               <label className="text-xs text-gray-500 font-bold uppercase tracking-wider shrink-0">Rating</label>
@@ -752,13 +801,13 @@ export const AdminDashboard = () => {
                     onClick={() => setNewReview({...newReview, rating: star})}
                     className="p-1 transition-colors"
                   >
-                    <Star className={`w-5 h-5 ${star <= newReview.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-gray-600'}`} />
+                    <Star className={`w-5 h-5 ${star <= newReview.rating ? 'fill-cyan-400 text-cyan-400' : 'text-gray-300 dark:text-gray-600'}`} />
                   </button>
                 ))}
               </div>
             </div>
           </div>
-          <button type="submit" className="bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-6 rounded-xl flex items-center gap-2 transition-colors">
+          <button type="submit" className="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-6 rounded-xl flex items-center gap-2 transition-colors">
             <Plus className="w-4 h-4" /> Add Review
           </button>
         </form>
@@ -766,39 +815,102 @@ export const AdminDashboard = () => {
 
       {/* Reviews List */}
       <div className="bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-2xl shadow-xl overflow-hidden">
-        <div className="p-6 border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 flex justify-between items-center">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <Star className="w-5 h-5 text-amber-500" /> Manage Reviews ({reviews.length})
-          </h3>
-          <button onClick={fetchReviews} className="p-2 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors">
-            <RefreshCw className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-          </button>
-        </div>
-        <div className="divide-y divide-gray-100 dark:divide-white/5">
-          {reviews.length === 0 ? (
-            <div className="p-8 text-center text-gray-500 text-sm">No reviews yet. Add your first review above.</div>
-          ) : (
-            reviews.map(review => (
-              <div key={review.id} className="p-6 hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+        {(() => {
+          const filteredReviews = reviews.filter(r => {
+            const matchName = r.author?.toLowerCase().includes(reviewFilterName.toLowerCase()) ?? true;
+            const matchRole = r.role?.toLowerCase().includes(reviewFilterRole.toLowerCase()) ?? true;
+            const matchStar = reviewFilterStar === '' || r.rating === reviewFilterStar;
+            const matchStatus = 
+              reviewFilterStatus === 'all'
+                ? (r.status !== 'rejected')
+                : (reviewFilterStatus === 'pending' && (!r.status || r.status === 'pending')) ||
+                  (reviewFilterStatus === 'approved' && r.status === 'approved') ||
+                  (reviewFilterStatus === 'rejected' && r.status === 'rejected');
+            return matchName && matchRole && matchStar && matchStatus;
+          });
+
+          const paginatedReviews = filteredReviews.slice((reviewPage - 1) * 10, reviewPage * 10);
+          const totalPages = Math.ceil(filteredReviews.length / 10);
+
+          return (
+            <>
+              <div className="p-6 border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 flex flex-col gap-4">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <Star className="w-5 h-5 text-cyan-500" /> Review Management ({filteredReviews.length})
+                  </h3>
+                  <button 
+                    onClick={fetchReviews} 
+                    disabled={isRefreshingReviews} 
+                    className="p-2 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-4 h-4 text-gray-600 dark:text-gray-400 ${isRefreshingReviews ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+                <div className="flex flex-col md:flex-row gap-4">
+                  <input
+                    type="text"
+                    placeholder="Filter by Name"
+                    value={reviewFilterName}
+                    onChange={e => { setReviewFilterName(e.target.value); setReviewPage(1); }}
+                    className="bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-cyan-500 flex-1"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Filter by Role"
+                    value={reviewFilterRole}
+                    onChange={e => { setReviewFilterRole(e.target.value); setReviewPage(1); }}
+                    className="bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-cyan-500 flex-1"
+                  />
+                  <select
+                    value={reviewFilterStar}
+                    onChange={e => { setReviewFilterStar(e.target.value === '' ? '' : Number(e.target.value)); setReviewPage(1); }}
+                    className="bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-cyan-500"
+                  >
+                    <option value="">All Stars</option>
+                    <option value="5">5 Stars</option>
+                    <option value="4">4 Stars</option>
+                    <option value="3">3 Stars</option>
+                    <option value="2">2 Stars</option>
+                    <option value="1">1 Star</option>
+                  </select>
+                  <select
+                    value={reviewFilterStatus}
+                    onChange={e => { setReviewFilterStatus(e.target.value); setReviewPage(1); }}
+                    className="bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-cyan-500"
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+              </div>
+              <div className="divide-y divide-gray-100 dark:divide-white/5">
+                {paginatedReviews.length === 0 ? (
+                  <div className="p-8 text-center text-gray-500 text-sm">No reviews match your filters.</div>
+                ) : (
+                  paginatedReviews.map(review => (
+              <div key={review.id} className="p-6 transition-colors">
                 {editingReviewId === review.id ? (
                   <div className="space-y-4">
                     <textarea
                       value={editingReview.text}
                       onChange={e => setEditingReview({...editingReview, text: e.target.value})}
-                      className="w-full bg-black/5 dark:bg-white/5 border border-amber-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 min-h-[80px] dark:text-white"
+                      className="w-full bg-black/5 dark:bg-white/5 border border-cyan-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500 min-h-[80px] dark:text-white"
                     />
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <input
                         type="text"
                         value={editingReview.author}
                         onChange={e => setEditingReview({...editingReview, author: e.target.value})}
-                        className="bg-black/5 dark:bg-white/5 border border-amber-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 dark:text-white"
+                        className="bg-black/5 dark:bg-white/5 border border-cyan-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500 dark:text-white"
                       />
                       <input
                         type="text"
                         value={editingReview.role}
                         onChange={e => setEditingReview({...editingReview, role: e.target.value})}
-                        className="bg-black/5 dark:bg-white/5 border border-amber-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 dark:text-white"
+                        className="bg-black/5 dark:bg-white/5 border border-cyan-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500 dark:text-white"
                       />
                       <div className="flex items-center gap-2">
                         <label className="text-xs text-gray-500 font-bold uppercase tracking-wider shrink-0">Rating</label>
@@ -810,7 +922,7 @@ export const AdminDashboard = () => {
                               onClick={() => setEditingReview({...editingReview, rating: star})}
                               className="p-1 transition-colors"
                             >
-                              <Star className={`w-5 h-5 ${star <= editingReview.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-gray-600'}`} />
+                              <Star className={`w-5 h-5 ${star <= editingReview.rating ? 'fill-cyan-400 text-cyan-400' : 'text-gray-300 dark:text-gray-600'}`} />
                             </button>
                           ))}
                         </div>
@@ -832,37 +944,141 @@ export const AdminDashboard = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1 mb-2">
-                        {[...Array(review.rating)].map((_: unknown, i: number) => (
-                          <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                        ))}
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    {/* Left & Middle details */}
+                    <div className="flex-1 flex items-start gap-4">
+                      {/* User Avatar */}
+                      <div className="w-12 h-12 rounded-full bg-cyan-950/40 border border-cyan-500/20 flex items-center justify-center text-cyan-400 font-black text-lg shrink-0">
+                        {review.author?.charAt(0).toUpperCase()}
                       </div>
-                      <p className="text-sm text-gray-700 dark:text-gray-300 mb-3 leading-relaxed">"{review.text}"</p>
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-amber-600 dark:text-amber-400 font-bold text-xs border border-amber-200 dark:border-amber-800/50">
-                          {review.author?.charAt(0)}
+
+                      {/* Name, Badge, Time, Rating & Text */}
+                      <div className="space-y-2 text-left">
+                        {/* Name and Role Info */}
+                        <div className="flex flex-col">
+                          <h4 className="font-extrabold text-gray-900 dark:text-white text-xl leading-tight">
+                            {review.author}
+                          </h4>
+                          <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            <span className="font-semibold text-cyan-400">
+                              {review.role || "Customer"}
+                            </span>
+                            <span>•</span>
+                            <span>
+                              {review.created_at 
+                                ? new Date(review.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                                : "Just now"}
+                            </span>
+                          </div>
                         </div>
-                        <div>
-                          <span className="text-sm font-bold text-gray-900 dark:text-white">{review.author}</span>
-                          <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">{review.role}</span>
+
+                        {/* Stars and Rating value */}
+                        <div className="flex items-center gap-2 pt-1">
+                          <div className="flex gap-0.5">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Star
+                                key={star}
+                                className={`w-4 h-4 ${
+                                  star <= review.rating
+                                    ? "fill-cyan-400 text-cyan-400"
+                                    : "text-gray-300 dark:text-gray-700"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <span className="text-xs text-gray-500 font-bold">
+                            ({review.rating}.0)
+                          </span>
                         </div>
+
+                        {/* Review text */}
+                        <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed pt-1">
+                          {review.text}
+                        </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => { setEditingReviewId(review.id); setEditingReview({ text: review.text, author: review.author, role: review.role, rating: review.rating }); }}
-                        className="p-2 text-gray-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-500/10 rounded-lg transition-colors"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteReview(review.id)}
-                        className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+
+                    {/* Right side controls (Approve/Reject Toggle & Action buttons) */}
+                    <div className="flex flex-col items-center md:items-end gap-3 shrink-0">
+                      {/* Approve / Toggle / Reject Switch */}
+                      <div className="flex items-center gap-3">
+                        {/* Pending Label before Approve when status is pending */}
+                        {(!review.status || review.status === "pending") && (
+                          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border bg-cyan-500/10 text-cyan-500 border-cyan-500/20 mr-1 animate-pulse">
+                            Pending
+                          </span>
+                        )}
+
+                        <span 
+                          onClick={() => handleUpdateReviewStatus(review.id, "approved")}
+                          className={`text-xs font-bold cursor-pointer transition-colors ${
+                            review.status === "approved" 
+                              ? "text-green-500 font-extrabold" 
+                              : "text-gray-500 hover:text-gray-300 font-medium"
+                          }`}
+                        >
+                          Approve
+                        </span>
+
+                        {/* Standard 2-way toggle switch (Approve <-> Reject) */}
+                        <button
+                          type="button"
+                          onClick={() => 
+                            handleUpdateReviewStatus(
+                              review.id, 
+                              review.status === "approved" ? "rejected" : "approved"
+                            )
+                          }
+                          className={`w-14 h-7 rounded-full p-1 transition-colors duration-300 flex items-center relative focus:outline-none ${
+                            review.status === "approved" 
+                              ? "bg-green-600" 
+                              : "bg-red-600"
+                          }`}
+                        >
+                          <div
+                            className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-300 ${
+                              review.status === "approved" ? "translate-x-7" : "translate-x-0"
+                            }`}
+                          />
+                        </button>
+
+                        <span 
+                          onClick={() => handleUpdateReviewStatus(review.id, "rejected")}
+                          className={`text-xs font-bold cursor-pointer transition-colors ${
+                            review.status === "rejected" 
+                              ? "text-red-500 font-extrabold" 
+                              : "text-gray-500 hover:text-gray-300 font-medium"
+                          }`}
+                        >
+                          Reject
+                        </span>
+                      </div>
+
+                      {/* Action buttons (No status badge underneath toggle switch) */}
+                      <div className="flex items-center gap-1 mt-1">
+                        <button
+                          onClick={() => {
+                            setEditingReviewId(review.id);
+                            setEditingReview({
+                              text: review.text,
+                              author: review.author,
+                              role: review.role,
+                              rating: review.rating,
+                            });
+                          }}
+                          className="p-1.5 text-gray-400 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-colors"
+                          title="Edit"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteReview(review.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -870,6 +1086,30 @@ export const AdminDashboard = () => {
             ))
           )}
         </div>
+        {totalPages > 1 && (
+          <div className="p-4 border-t border-gray-200 dark:border-white/10 flex justify-center items-center gap-4 bg-gray-50 dark:bg-white/5">
+            <button
+              onClick={() => setReviewPage(p => Math.max(1, p - 1))}
+              disabled={reviewPage === 1}
+              className="px-4 py-2 rounded-lg bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 disabled:opacity-50 text-sm font-bold text-gray-700 dark:text-gray-300 transition-colors hover:bg-gray-50 dark:hover:bg-white/10"
+            >
+              Previous
+            </button>
+            <span className="text-sm font-bold text-gray-600 dark:text-gray-400">
+              Page {reviewPage} of {totalPages}
+            </span>
+            <button
+              onClick={() => setReviewPage(p => Math.min(totalPages, p + 1))}
+              disabled={reviewPage === totalPages}
+              className="px-4 py-2 rounded-lg bg-white dark:bg-[#0a0e14] border border-gray-200 dark:border-white/10 disabled:opacity-50 text-sm font-bold text-gray-700 dark:text-gray-300 transition-colors hover:bg-gray-50 dark:hover:bg-white/10"
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </>
+    );
+  })()}
       </div>
     </div>
   );
